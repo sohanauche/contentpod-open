@@ -74,6 +74,44 @@ ok("when every AI service fails, the user's credit is given back");
 res = await call(mockServer().handler, "good", { task: "audit", input: {} }); assert.equal(res.code, 400);
 ok("missing input returns a helpful 400 without using a credit");
 
+// Current models
+let sent;
+await complete([{ role: "user", content: "hi" }], { env: { GROQ_API_KEY: "g" }, maxTokens: 1000, fetchImpl: async (u, o) => { sent = JSON.parse(o.body); return aiReply("ok"); } });
+assert.equal(sent.model, "openai/gpt-oss-120b"); assert.equal(sent.reasoning_effort, "low"); assert.equal(sent.max_tokens, 1800);
+ok("reasoning models get room to answer");
+
+// Voice
+const { makeVoiceHandler } = await import("../api/voice.js");
+const { parseFields } = await import("../lib/voice.js");
+assert.deepEqual(parseFields('{"name":" Ada ","role":5,"platform":"MySpace","hack":"x"}'), { name: "Ada" });
+ok("voice results keep only known, valid fields");
+function voiceServer({ heard = "My name is Ada and I help fintech teams", sorted = '{"name":"Ada","audience":"fintech teams"}', sttOk = true } = {}) {
+  const state = { used: 0, stt: 0, form: null };
+  const fetchImpl = async (url, opts = {}) => {
+    if (url.endsWith("/auth/v1/user")) return opts.headers.Authorization === "Bearer good" ? json(200, { id: "u1" }) : json(401, {});
+    if (url.endsWith("/rpc/consume_credit")) { state.used++; return json(200, 3 - state.used); }
+    if (url.endsWith("/rpc/refund_credit")) { state.used--; return json(200, null); }
+    if (url.endsWith("/audio/transcriptions")) { state.stt++; state.form = opts.body; return sttOk ? json(200, { text: heard }) : json(500, {}); }
+    return aiReply(sorted);
+  };
+  return { state, handler: makeVoiceHandler({ env: { SUPABASE_URL: "https://db", SUPABASE_ANON_KEY: "a", SUPABASE_SERVICE_ROLE_KEY: "s", GROQ_API_KEY: "g", DAILY_LIMIT: "3" }, fetchImpl }) };
+}
+const clip = { audio: Buffer.alloc(5000, 1).toString("base64"), mime: "audio/webm;codecs=opus" };
+let v = voiceServer();
+res = await call(v.handler, "good", clip);
+assert.equal(res.code, 200); assert.deepEqual(res.body.fields, { name: "Ada", audience: "fintech teams" }); assert.equal(v.state.form.get("file").name, "voice.webm");
+ok("a voice note is transcribed and sorted into fields");
+res = await call(v.handler, "bad", clip); assert.equal(res.code, 401); assert.equal(v.state.stt, 1);
+ok("signed-out voice requests are refused before any audio is sent");
+v = voiceServer(); res = await call(v.handler, "good", { text: "I am Ada and I help fintech teams" }); assert.equal(res.code, 200); assert.equal(v.state.stt, 0);
+ok("typed answers skip speech to text");
+for (const o of [{ sttOk: false }, { heard: "um" }, { sorted: "{}" }]) { v = voiceServer(o); res = await call(v.handler, "good", clip); assert.ok(res.code >= 400); assert.equal(v.state.used, 0); }
+ok("a failed voice note gives the credit back");
+v = voiceServer();
+for (const b of [{ audio: "", mime: "audio/webm" }, { audio: clip.audio, mime: "text/html" }, { audio: Buffer.alloc(3 * 1024 * 1024 + 1).toString("base64"), mime: "audio/webm" }]) { res = await call(v.handler, "good", b); assert.equal(res.code, 400); }
+assert.equal(v.state.used, 0);
+ok("empty, oversized and unsupported recordings are rejected without using a credit");
+
 // Demo mode
 await import("../public/demo.js");
 const demo = globalThis.ContentPodDemo;
