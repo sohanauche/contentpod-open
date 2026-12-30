@@ -1,0 +1,9 @@
+{
+  "name": "contentpod",
+  "version": "0.1.0",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "description": "ContentPod: Open source AI coach for professional profiles and content",
+  "engines": { "node": ">=18" },
+  "scripts": { "test": "node test/run.mjs" }
+}
