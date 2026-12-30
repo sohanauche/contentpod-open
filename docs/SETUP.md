@@ -59,7 +59,7 @@ If something says "isn't fully set up", a value is missing or misspelled in Verc
 ## Running the app day to day
 - **See usage:** Supabase → SQL Editor, then run the query at the bottom of `schema.sql`.
 - **Change the daily limit:** edit `DAILY_LIMIT` in Vercel, then Redeploy.
-- **Swap AI models:** add `GROQ_MODEL`, `CEREBRAS_MODEL` or `OPENROUTER_MODEL` in Vercel (for example if a provider retires Llama 3.3). No code change needed.
+- **Swap AI models:** add `GROQ_MODEL`, `CEREBRAS_MODEL` or `OPENROUTER_MODEL` in Vercel (for example if a provider retires a model). No code change needed.
 - **Use your own method:** add `COACH_FRAMEWORK` in Vercel with your text, then Redeploy. Don't commit a private method to a public repository.
 - **Privacy policy:** fill in every `[PLACEHOLDER]` in `public/privacy.html` before you share the app publicly. The app stores will ask for this page.
 - **Own domain (optional, about $10–15 a year):** Vercel → Project → Settings → Domains.
