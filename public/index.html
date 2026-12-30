@@ -102,6 +102,9 @@ textarea{resize:vertical;min-height:90px}
 footer{color:var(--muted);font-size:.8rem;text-align:center;padding-block:10px 30px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 #globalMsg{margin-bottom:22px}
+.vh{margin:0;font-size:1.15rem}
+#voiceBtn.rec{background:var(--ink);color:var(--surface)}
+.filled{border-color:var(--teal)!important;background:var(--teal-soft)!important}
 .link{border:0;background:none;color:var(--accent);font:500 .78rem var(--f-mono);cursor:pointer;padding:0 0 0 6px}
 footer a,.note a{color:var(--accent)}
 body{margin:0;padding-top:env(safe-area-inset-top,0px)}
@@ -155,6 +158,13 @@ body{margin:0;padding-top:env(safe-area-inset-top,0px)}
       <h1>Tell ContentPod who you are once. Everything else uses it.</h1>
     </div>
     <p class="lede">Every post must have a job, and every profile is a digital sales page. These answers let ContentPod write like you, for your audience.</p>
+    <div class="card" id="voiceCard">
+      <div><h2 class="vh">Prefer to talk?</h2>
+      <p class="note" style="margin:4px 0 0">Tell us your name, what you do, who you help, what they struggle with, your best result and what you want next. We'll sort it into the form for you to check.</p></div>
+      <div class="row"><button class="btn" id="voiceBtn" type="button" aria-describedby="voiceMsg">Start talking</button><button class="btn ghost small" id="voiceTypeBtn" type="button" aria-expanded="false" aria-controls="voiceTyped">Type it instead</button><span class="note" id="voiceTime" aria-hidden="true"></span></div>
+      <div id="voiceTyped" hidden style="display:none"><label for="v-text">Tell us about yourself<textarea id="v-text" rows="4"></textarea></label><div class="row" style="margin-top:10px"><button class="btn small" id="voiceSort" type="button">Sort it for me</button></div></div>
+      <p class="note" id="voiceMsg" role="status" style="margin:0">Up to 2 minutes. Your recording goes to Groq to become text. We don't save it.</p>
+    </div>
     <div class="banner" id="exampleNote" hidden><b>Example filled in.</b> Replace these with your own details, then tap Save.</div>
     <div class="card">
       <div class="grid2">
@@ -336,7 +346,11 @@ async function loadBrand(){
   fillBrand(EXAMPLE); $("exampleNote").hidden = false; return false;
 }
 $("saveBrand").onclick = async () => {
-  if (DEMO){ $("savedMsg").textContent = "Saving is off in the demo."; return; }
+  if (DEMO){
+    try { localStorage.setItem("cp_demo_brand", JSON.stringify(brand())); $("savedMsg").textContent = "Saved on this device"; $("exampleNote").hidden = true; syncPlatform(); updateWho(); }
+    catch { $("savedMsg").textContent = "This browser is blocking saving."; }
+    setTimeout(() => $("savedMsg").textContent = "", 2500); return;
+  }
   const btn = $("saveBrand"); btn.disabled = true; $("savedMsg").textContent = "Saving…";
   const { error } = await sb.from("brands").upsert({ user_id: session.user.id, data: brand(), updated_at: new Date().toISOString() });
   btn.disabled = false;
@@ -368,6 +382,71 @@ async function run(task, btn, outWrap, outEl, input, onDone){
   catch (e) { outEl.innerHTML = `<p class="note">${esc(e.message)}</p>`; }
   finally { btn.disabled = false; btn.textContent = label; }
 }
+
+/* ---------- Voice ---------- */
+let rec = null, recTimer = null, recStream = null;
+const MAX_SECONDS = 120;
+const say = (t) => $("voiceMsg").textContent = t;
+function resetVoice(){
+  clearInterval(recTimer); recTimer = null; rec = null;
+  if (recStream) recStream.getTracks().forEach(t => t.stop()); recStream = null;
+  $("voiceBtn").textContent = "Start talking"; $("voiceBtn").classList.remove("rec"); $("voiceTime").textContent = "";
+}
+async function sortVoice(payload){
+  if (DEMO){ say("Voice works in the full version. This demo only shows samples."); return; }
+  $("voiceBtn").disabled = $("voiceSort").disabled = true; say("Sorting what you said into the form…");
+  try {
+    const { data } = await sb.auth.getSession();
+    if (!data.session){ showAuth(); return; }
+    let r;
+    try { r = await fetch("/api/voice", { method:"POST", headers:{ "Content-Type":"application/json", Authorization:"Bearer "+data.session.access_token }, body: JSON.stringify(payload) }); }
+    catch { throw { message:"You seem to be offline. Check your connection and try again." }; }
+    let j = {}; try { j = await r.json(); } catch {}
+    if (typeof j.remaining === "number") setCredits(j.remaining);
+    if (!r.ok) throw { message: j.message || "Something went wrong. Try again." };
+    applyVoice(j.fields || {});
+  } catch (e) { say(e.message || "Something went wrong. Try again."); }
+  finally { $("voiceBtn").disabled = $("voiceSort").disabled = false; }
+}
+function applyVoice(fields){
+  // Never mix a person's own details with the example profile.
+  if (!$("exampleNote").hidden){ FIELDS.forEach(f => { if (!["platform","tone"].includes(f)) $("f-"+f).value = ""; }); $("exampleNote").hidden = true; }
+  FIELDS.forEach(f => $("f-"+f).classList.toggle("filled", !!fields[f]));
+  fillBrand(fields);
+  const missing = FIELDS.filter(f => !["platform","tone"].includes(f) && !$("f-"+f).value.trim()).length;
+  say(`Done. Check the highlighted answers${missing ? `, fill in the ${missing} still empty` : ""}, then tap Save my brand.`);
+  $("f-name").focus();
+}
+$("voiceBtn").onclick = async () => {
+  if (rec){ rec.stop(); return; }
+  if (DEMO) return sortVoice({});
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder){ say("This browser can't record. Tap Type it instead."); return; }
+  $("voiceBtn").disabled = true;
+  try { recStream = await navigator.mediaDevices.getUserMedia({ audio:true }); }
+  catch { say("We need permission to use your microphone. Allow it in your browser, or tap Type it instead."); return; }
+  finally { $("voiceBtn").disabled = false; }
+  const mime = ["audio/webm;codecs=opus","audio/mp4","audio/ogg;codecs=opus"].find(t => MediaRecorder.isTypeSupported(t));
+  const chunks = [];
+  rec = new MediaRecorder(recStream, { ...(mime ? { mimeType:mime } : {}), audioBitsPerSecond:32000 });
+  rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+  rec.onstop = async () => {
+    const blob = new Blob(chunks, { type: rec.mimeType || mime || "audio/webm" }); resetVoice();
+    const audio = await new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(String(f.result).split(",")[1] || ""); f.onerror = no; f.readAsDataURL(blob); });
+    sortVoice({ audio, mime: blob.type });
+  };
+  rec.start(); let s = 0;
+  $("voiceBtn").textContent = "Stop and sort"; $("voiceBtn").classList.add("rec"); say("Listening… take your time."); $("voiceTime").textContent = "0:00";
+  recTimer = setInterval(() => { s++; $("voiceTime").textContent = `${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`; if (s >= MAX_SECONDS && rec) rec.stop(); }, 1000);
+};
+$("voiceTypeBtn").onclick = () => {
+  const open = $("voiceTyped").hidden; $("voiceTyped").hidden = !open; $("voiceTyped").style.display = open ? "" : "none";
+  $("voiceTypeBtn").setAttribute("aria-expanded", open); if (open) $("v-text").focus();
+};
+$("voiceSort").onclick = () => {
+  const text = $("v-text").value.trim();
+  if (text.length < 15){ say("Write a little more, like who you are and who you help."); return; }
+  sortVoice({ text });
+};
 
 /* ---------- Tasks ---------- */
 let lastDraft = "";
@@ -476,9 +555,10 @@ async function showApp(){
 /* ---------- Boot ---------- */
 (async () => {
   if (DEMO){
-    msg("Demo: results are fixed samples for the example profile, so your own details won't change them. No AI is used and nothing is saved.");
+    msg("Demo: you can save your details on this device, but the results are samples written for the example profile. No AI is used here.");
     $("authPanel").hidden = true; $("tabsNav").hidden = false;
-    fillBrand(EXAMPLE); $("credits").textContent = "Demo mode"; showTab("brand");
+    let mine = null; try { mine = JSON.parse(localStorage.getItem("cp_demo_brand")); } catch {}
+    fillBrand(mine || EXAMPLE); $("exampleNote").hidden = !!mine; $("credits").textContent = "Demo mode"; showTab("brand");
     return;
   }
   let cfg;
