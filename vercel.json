@@ -1,6 +1,7 @@
 {
   "outputDirectory": "public",
   "functions": {
-    "api/generate.js": { "maxDuration": 60 }
+    "api/generate.js": { "maxDuration": 60 },
+    "api/voice.js": { "maxDuration": 60 }
   }
 }

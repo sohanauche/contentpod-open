@@ -12,6 +12,7 @@ Many skilled people struggle to describe their own work online. Coaching helps, 
 ContentPod lets a coach, career service or community run its own assistant, with its own method, on free service tiers.
 
 ## What it does
+- Lets people **talk instead of filling in a form**, then sorts what they said for them to check
 - Reviews a profile and rewrites the headline, About and experience sections
 - Suggests 10 ideas at a time, balanced across awareness, authority and demand
 - Writes and refines posts, carousels, scripts and newsletters
@@ -32,13 +33,14 @@ Node 18 or newer. No accounts or keys needed.
 npm test
 ```
 
-The tests cover prompts, provider fallback, timeouts, sign-in checks, daily limits, refunds and the demo.
+The tests cover prompts, voice notes, provider fallback, timeouts, sign-in checks, daily limits, refunds and the demo.
 
 ## Status and roadmap
-Early pilot (v0.2). It will be tested first with the Content Coaching for Teams and Professionals community.
+Early pilot (v0.3). It will be tested first with the Content Coaching for Teams and Professionals community.
 
 - [x] Core app, provider fallback and daily limits
 - [x] Private coaching methods
+- [x] Voice notes for setting up a profile
 - [x] Demo that needs no account
 - [ ] Community pilot and feedback
 - [ ] Igbo interface, reviewed by a native speaker
