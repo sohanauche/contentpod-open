@@ -51,6 +51,13 @@ revoke all on function public.refund_credit(uuid) from public, anon, authenticat
 grant execute on function public.consume_credit(uuid, int) to service_role;
 grant execute on function public.refund_credit(uuid) to service_role;
 
+-- 5. Let the app reach its tables. Newer Supabase projects don't allow this by default.
+-- Row-level security above still limits each person to their own rows.
+grant usage on schema public to authenticated, service_role;
+grant select, insert, update, delete on public.brands to authenticated;
+grant select on public.usage to authenticated;
+revoke all on public.brands, public.usage from anon;
+
 -- ADMIN: to see how the app is being used, run this any time in the SQL Editor:
 -- select day, count(distinct user_id) as active_users, sum(count) as generations
 -- from public.usage group by day order by day desc limit 30;
