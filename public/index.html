@@ -101,6 +101,7 @@ textarea{resize:vertical;min-height:90px}
 .thumbs img{width:56px;height:56px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
 footer{color:var(--muted);font-size:.8rem;text-align:center;padding-block:10px 30px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+#globalMsg{margin-bottom:22px}
 .link{border:0;background:none;color:var(--accent);font:500 .78rem var(--f-mono);cursor:pointer;padding:0 0 0 6px}
 footer a,.note a{color:var(--accent)}
 body{margin:0;padding-top:env(safe-area-inset-top,0px)}
@@ -143,7 +144,7 @@ body{margin:0;padding-top:env(safe-area-inset-top,0px)}
       <label for="a-pass">Password<small>At least 8 characters</small><input id="a-pass" type="password" autocomplete="new-password" minlength="8" required></label>
       <div class="row"><button class="btn" id="authBtn" type="submit">Create my free account</button></div>
       <p class="note" id="authMsg" role="status"></p>
-      <p class="note">By continuing you agree to our <a href="/privacy.html">privacy policy</a>.</p>
+      <p class="note">By continuing you agree to our <a href="privacy.html">privacy policy</a>.</p>
     </form>
   </section>
 
@@ -269,8 +270,9 @@ body{margin:0;padding-top:env(safe-area-inset-top,0px)}
     <div class="out" id="out-plan" hidden><div class="bar"><span class="tag">4-week plan</span><button class="btn ghost small" data-copy="md-plan">Copy</button></div><div class="md" id="md-plan"></div></div>
   </section>
 </main>
-<footer class="wrap"><span id="credits"></span><br>Open source content coach · <a href="/privacy.html">Privacy</a></footer>
+<footer class="wrap"><span id="credits"></span><br>Open source content coach · <a href="privacy.html">Privacy</a></footer>
 
+<script src="demo.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 (() => {
@@ -288,6 +290,7 @@ const EXAMPLE = {
   platform:"LinkedIn", tone:"Warm and conversational"
 };
 let sb = null, session = null, dailyLimit = 10;
+const DEMO = new URLSearchParams(location.search).has("demo") || location.hostname.endsWith(".github.io");
 
 function msg(text){ $("globalMsg").textContent = text || ""; $("globalMsg").hidden = !text; }
 
@@ -333,6 +336,7 @@ async function loadBrand(){
   fillBrand(EXAMPLE); $("exampleNote").hidden = false; return false;
 }
 $("saveBrand").onclick = async () => {
+  if (DEMO){ $("savedMsg").textContent = "Saving is off in the demo."; return; }
   const btn = $("saveBrand"); btn.disabled = true; $("savedMsg").textContent = "Saving…";
   const { error } = await sb.from("brands").upsert({ user_id: session.user.id, data: brand(), updated_at: new Date().toISOString() });
   btn.disabled = false;
@@ -345,6 +349,7 @@ FIELDS.forEach(f => $("f-"+f).addEventListener("input", updateWho));
 /* ---------- Calling the server ---------- */
 function setCredits(n){ if (typeof n === "number") $("credits").textContent = `${n} of ${dailyLimit} free generations left today`; }
 async function api(task, input){
+  if (DEMO){ await new Promise(r => setTimeout(r, 500)); return window.ContentPodDemo.reply(task); }
   const { data } = await sb.auth.getSession();
   if (!data.session) { showAuth(); throw { message: "Please sign in again." }; }
   let r;
@@ -470,6 +475,12 @@ async function showApp(){
 
 /* ---------- Boot ---------- */
 (async () => {
+  if (DEMO){
+    msg("Demo: results are fixed samples for the example profile, so your own details won't change them. No AI is used and nothing is saved.");
+    $("authPanel").hidden = true; $("tabsNav").hidden = false;
+    fillBrand(EXAMPLE); $("credits").textContent = "Demo mode"; showTab("brand");
+    return;
+  }
   let cfg;
   try { cfg = await (await fetch("/api/config")).json(); } catch {}
   if (!cfg || !cfg.supabaseUrl || !window.supabase){ msg("ContentPod isn't fully set up yet. The owner needs to add the Supabase settings."); return; }
