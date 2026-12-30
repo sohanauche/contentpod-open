@@ -1,31 +1,54 @@
 # ContentPod
 
-An open source AI coach that helps professionals improve their profiles and plan, write and refine content for LinkedIn, Instagram, Facebook, X and TikTok.
+**An open source AI coach that helps professionals explain what they do, at no cost to them.**
 
-**Status:** early pilot (v0.1).
+[**Try the demo**](https://sohanauche.github.io/contentpod-open/) (no account needed; results are fixed samples) · [Set it up](docs/SETUP.md) · [How it works](docs/ARCHITECTURE.md) · [Contribute](CONTRIBUTING.md)
+
+![The ContentPod ideas screen, showing a balanced mix of content ideas](docs/screenshot.png)
+
+## Why it exists
+Many skilled people struggle to describe their own work online. Coaching helps, but it is limited by a coach's hours. AI writing tools can help too, but they often need a subscription and don't follow a coach's method.
+
+ContentPod lets a coach, career service or community run its own assistant, with its own method, on free service tiers.
 
 ## What it does
-- Audits a profile and rewrites the headline, About and experience sections
-- Suggests content ideas, writes posts and refines drafts
+- Reviews a profile and rewrites the headline, About and experience sections
+- Suggests 10 ideas at a time, balanced across awareness, authority and demand
+- Writes and refines posts, carousels, scripts and newsletters
 - Builds a four-week content plan
-- Remembers each user's brand details
-- Falls back from Groq to Cerebras to OpenRouter when a service is busy
-- Limits daily use, and refunds the credit when generation fails
+- Uses the brand details each person saves
 
-It is designed to run on free service tiers, and has no npm dependencies.
+## What makes it different
+- **Bring your own method.** Set `COACH_FRAMEWORK` to use a private coaching method without publishing it.
+- **It keeps going on free tiers.** If Groq is busy, it tries Cerebras, then OpenRouter.
+- **Failed requests don't cost users.** Their daily credit is returned.
+- **It is told not to invent results.** The AI is instructed to leave [brackets] where a fact is missing.
+- **Small enough to read.** Plain JavaScript, no npm dependencies and no build step.
 
-## Get started
-Follow the [setup guide](docs/SETUP.md). To run the offline tests (Node 18 or newer):
+## Run the tests
+Node 18 or newer. No accounts or keys needed.
 
 ```
 npm test
 ```
 
-## Use your own coaching method
-The repository includes a generic starter method in `lib/framework.js`. Set the `COACH_FRAMEWORK` environment variable to replace it privately.
+The tests cover prompts, provider fallback, timeouts, sign-in checks, daily limits, refunds and the demo.
+
+## Status and roadmap
+Early pilot (v0.2). It will be tested first with the Content Coaching for Teams and Professionals community.
+
+- [x] Core app, provider fallback and daily limits
+- [x] Private coaching methods
+- [x] Demo that needs no account
+- [ ] Community pilot and feedback
+- [ ] Igbo interface, reviewed by a native speaker
+- [ ] More languages from contributors
+- [ ] Accessibility review
 
 ## Contribute
-Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
+Translations, accessibility fixes and new AI providers are especially welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems using [SECURITY.md](SECURITY.md).
 
 ## Licence
-[AGPL-3.0](LICENSE). Copyright (C) 2026 Uchechi Uchenyi.
+[AGPL-3.0](LICENSE). If you run a modified version as a service, share your changes with its users.
+
+Copyright (C) 2026 Uchechi Uchenyi.
