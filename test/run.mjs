@@ -74,4 +74,14 @@ ok("when every AI service fails, the user's credit is given back");
 res = await call(mockServer().handler, "good", { task: "audit", input: {} }); assert.equal(res.code, 400);
 ok("missing input returns a helpful 400 without using a credit");
 
+// Demo mode
+await import("../public/demo.js");
+const demo = globalThis.ContentPodDemo;
+const stages = demo.reply("ideas").ideas.map((i) => i.stage);
+assert.equal(stages.filter((x) => x === "Awareness").length, 3);
+assert.equal(stages.filter((x) => x === "Authority").length, 4);
+assert.equal(stages.filter((x) => x === "Demand").length, 3);
+for (const t of ["audit", "create", "followup", "plan"]) assert.ok(demo.reply(t).text.length > 100);
+ok("demo has a sample for every task and a 3-4-3 idea mix");
+
 console.log(`\nAll ${passed} checks passed.`);
