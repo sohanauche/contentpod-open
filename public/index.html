@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ContentPod</title>
+<meta name="description" content="Your AI content coach: fix your profile, get content ideas and posts written in your voice.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a phone-first app shell (future store app) — sticky brand bar + tab strip, one working panel per tab, max 760px */
+:root{
+  --bg:#F4F5FA; --surface:#FFFFFF; --sunk:#EBEDF5; --ink:#14182B; --muted:#5B6078; --line:#DADDEA;
+  --accent:#E8552B; --accent-ink:#FFFFFF; --accent-soft:#FDE7DF; --teal:#0F7C78; --teal-soft:#DDF1EF;
+  --warn:#9A5B00; --warn-soft:#FFF1D6;
+  --f-display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --f-body:"Instrument Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono:"DM Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --r:14px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E1020; --surface:#171A2E; --sunk:#1F2339; --ink:#ECEEF8; --muted:#A0A5C0; --line:#2C3150;
+  --accent:#FF7A50; --accent-ink:#1A0A04; --accent-soft:#3A2018; --teal:#4FC7C0; --teal-soft:#13302F;
+  --warn:#F2B55A; --warn-soft:#33270F; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E1020; --surface:#171A2E; --sunk:#1F2339; --ink:#ECEEF8; --muted:#A0A5C0; --line:#2C3150;
+  --accent:#FF7A50; --accent-ink:#1A0A04; --accent-soft:#3A2018; --teal:#4FC7C0; --teal-soft:#13302F;
+  --warn:#F2B55A; --warn-soft:#33270F; color-scheme:dark}
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+img{max-width:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 var(--f-body);}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.wrap{max-width:760px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.brandbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:14px 10px}
+.logo{font:800 1.45rem/1 var(--f-display);letter-spacing:-.02em;display:flex;align-items:center;gap:8px}
+.logo i{display:inline-block;width:22px;height:22px;border-radius:7px;background:var(--accent);position:relative}
+.logo i::after{content:"";position:absolute;inset:6px;border-radius:3px;background:var(--bg)}
+.who{font:500 .78rem var(--f-mono);color:var(--muted);text-align:right;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+nav.tabs{display:flex;gap:4px;padding-bottom:10px;overflow-x:auto}
+nav.tabs button{flex:1 0 auto;border:0;background:transparent;color:var(--muted);font:600 .92rem var(--f-body);padding:8px 12px;border-radius:999px;cursor:pointer}
+nav.tabs button[aria-selected="true"]{background:var(--ink);color:var(--bg)}
+nav.tabs button:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+main{padding-block:22px 64px}
+section.panel{display:grid;gap:18px}
+h1{font:700 clamp(1.6rem,5vw,2.1rem)/1.1 var(--f-display);letter-spacing:-.02em;margin:0;text-wrap:balance}
+.lede{color:var(--muted);margin:0;max-width:60ch}
+.eyebrow{font:500 .72rem var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px;display:grid;gap:14px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:560px){.grid2{grid-template-columns:1fr}}
+label{display:grid;gap:6px;font-weight:600;font-size:.9rem;min-width:0}
+label small{font-weight:400;color:var(--muted)}
+input,textarea,select{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+textarea{resize:vertical;min-height:90px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:7px 13px;font:500 .88rem var(--f-body);cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{border:0;border-radius:12px;padding:12px 18px;font:600 .95rem var(--f-body);cursor:pointer;background:var(--accent);color:var(--accent-ink)}
+.btn:disabled{opacity:.55;cursor:progress}
+.btn.ghost{background:var(--sunk);color:var(--ink)}
+.btn.small{padding:8px 12px;font-size:.85rem;border-radius:10px}
+.note{font-size:.88rem;color:var(--muted)}
+.banner{background:var(--warn-soft);color:var(--ink);border-radius:12px;padding:12px 14px;font-size:.9rem}
+.banner b{color:var(--warn)}
+.saved{font:500 .8rem var(--f-mono);color:var(--teal)}
+
+.out{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:20px;min-width:0}
+.out .bar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.out .bar .tag{font:500 .72rem var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.md{overflow-wrap:anywhere}
+.md h2,.md h3{font-family:var(--f-display);letter-spacing:-.01em;margin:1.2em 0 .4em;line-height:1.2}
+.md h2{font-size:1.25rem}.md h3{font-size:1.05rem}
+.md h2:first-child,.md h3:first-child{margin-top:0}
+.md p{margin:.55em 0}
+.md ul,.md ol{margin:.4em 0;padding-left:1.3em}
+.md li{margin:.2em 0}
+.md hr{border:0;border-top:1px solid var(--line);margin:1em 0}
+.thinking{color:var(--muted);font-style:italic}
+.followups{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;padding-top:14px;border-top:1px dashed var(--line)}
+
+.ideas{display:grid;gap:12px}
+.idea{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:grid;gap:8px}
+.idea h3{margin:0;font:700 1.05rem/1.25 var(--f-display)}
+.idea .hook{margin:0;color:var(--muted);font-style:italic}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pill{font:500 .72rem var(--f-mono);padding:3px 8px;border-radius:999px;background:var(--sunk);color:var(--muted)}
+.pill.awareness{background:var(--teal-soft);color:var(--teal)}
+.pill.authority{background:var(--sunk);color:var(--ink)}
+.pill.demand{background:var(--accent-soft);color:var(--accent)}
+.mix{display:flex;height:10px;border-radius:999px;overflow:hidden;background:var(--sunk)}
+.mix span:nth-child(1){background:var(--teal)}.mix span:nth-child(2){background:var(--ink)}.mix span:nth-child(3){background:var(--accent)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font:500 .75rem var(--f-mono);color:var(--muted)}
+.drop{border:1.5px dashed var(--line);border-radius:12px;padding:14px;text-align:center;color:var(--muted);font-size:.9rem;cursor:pointer}
+.drop.has{border-color:var(--teal);color:var(--teal)}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+.thumbs img{width:56px;height:56px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+footer{color:var(--muted);font-size:.8rem;text-align:center;padding-block:10px 30px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.link{border:0;background:none;color:var(--accent);font:500 .78rem var(--f-mono);cursor:pointer;padding:0 0 0 6px}
+footer a,.note a{color:var(--accent)}
+body{margin:0;padding-top:env(safe-area-inset-top,0px)}
+</style>
+
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="brandbar">
+      <div class="logo"><i aria-hidden="true"></i>ContentPod</div>
+      <div class="who"><span id="whoLine"></span> <button class="link" id="signOut" hidden>Sign out</button></div>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Sections" id="tabsNav" hidden>
+      <button role="tab" data-tab="brand" aria-selected="true">My Brand</button>
+      <button role="tab" data-tab="profile" aria-selected="false">Fix Profile</button>
+      <button role="tab" data-tab="ideas" aria-selected="false">Ideas</button>
+      <button role="tab" data-tab="create" aria-selected="false">Create</button>
+      <button role="tab" data-tab="plan" aria-selected="false">Plan</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="banner" id="globalMsg" hidden></div>
+
+  <!-- SIGN IN -->
+  <section class="panel" id="authPanel" hidden>
+    <div>
+      <div class="eyebrow">Your AI content coach</div>
+      <h1>Fix your profile. Never run out of ideas. Posts written in your voice.</h1>
+    </div>
+    <p class="lede">ContentPod helps professionals improve their profiles and plan, write and refine content. Free and open source.</p>
+    <form class="card" id="authForm" novalidate>
+      <div class="chips" role="tablist">
+        <button type="button" class="chip" aria-pressed="true" id="modeUp">Create account</button>
+        <button type="button" class="chip" aria-pressed="false" id="modeIn">Sign in</button>
+      </div>
+      <label for="a-email">Email<input id="a-email" type="email" autocomplete="email" required></label>
+      <label for="a-pass">Password<small>At least 8 characters</small><input id="a-pass" type="password" autocomplete="new-password" minlength="8" required></label>
+      <div class="row"><button class="btn" id="authBtn" type="submit">Create my free account</button></div>
+      <p class="note" id="authMsg" role="status"></p>
+      <p class="note">By continuing you agree to our <a href="/privacy.html">privacy policy</a>.</p>
+    </form>
+  </section>
+
+  <!-- BRAND -->
+  <section class="panel" id="tab-brand" hidden>
+    <div>
+      <div class="eyebrow">Step 1 · Your brand brain</div>
+      <h1>Tell ContentPod who you are once. Everything else uses it.</h1>
+    </div>
+    <p class="lede">Every post must have a job, and every profile is a digital sales page. These answers let ContentPod write like you, for your audience.</p>
+    <div class="banner" id="exampleNote" hidden><b>Example filled in.</b> Replace these with your own details, then tap Save.</div>
+    <div class="card">
+      <div class="grid2">
+        <label for="f-name">Your name<input id="f-name"></label>
+        <label for="f-role">Role or skill<input id="f-role"></label>
+      </div>
+      <label for="f-audience">Who you help<small>Be specific: industry, level, location</small><input id="f-audience"></label>
+      <label for="f-outcome">What you help them achieve<input id="f-outcome"></label>
+      <label for="f-pains">Their pain points and hidden objections<textarea id="f-pains" rows="3"></textarea></label>
+      <label for="f-signature">Your signature message<small>What you want to be known for, repeated across platforms</small><input id="f-signature"></label>
+      <label for="f-offer">Your offer or what you want next<small>Job, clients, a product, a program. Include price level if any.</small><input id="f-offer"></label>
+      <label for="f-proof">Proof and wins (your brag file)<textarea id="f-proof" rows="3"></textarea></label>
+      <label for="f-story">A personal story or turning point<textarea id="f-story" rows="2"></textarea></label>
+      <div class="grid2">
+        <label for="f-platform">Main platform<select id="f-platform"><option>LinkedIn</option><option>Instagram</option><option>Facebook</option><option>X (Twitter)</option><option>TikTok</option></select></label>
+        <label for="f-tone">Voice<select id="f-tone"><option>Warm and conversational</option><option>Bold and direct</option><option>Professional yet approachable</option><option>Playful and witty</option><option>Calm and expert</option></select></label>
+      </div>
+      <div class="row"><button class="btn" id="saveBrand">Save my brand</button><span class="saved" id="savedMsg" role="status"></span></div>
+    </div>
+  </section>
+
+  <!-- PROFILE -->
+  <section class="panel" id="tab-profile" hidden>
+    <div>
+      <div class="eyebrow">Profile optimizer</div>
+      <h1>Turn your profile into a digital sales page.</h1>
+    </div>
+    <p class="lede">Paste your profile text. You get an audit against the five questions every profile must answer, plus rewritten copy you can paste straight in.</p>
+    <div class="card">
+      <div class="grid2">
+        <label for="p-platform">Which profile?<select id="p-platform"><option>LinkedIn</option><option>Instagram</option><option>Facebook</option><option>X (Twitter)</option><option>TikTok</option></select></label>
+        <label for="p-goal">What should it win you?<select id="p-goal"><option>Foreign clients and global opportunities</option><option>A remote job</option><option>Local clients</option><option>Selling my product or program</option><option>Speaking, features and collaborations</option></select></label>
+      </div>
+      <label for="p-text">Paste your current profile<small>On LinkedIn: open your profile, select everything from your name down to Skills, copy and paste here</small><textarea id="p-text" rows="7" placeholder="Headline: …&#10;About: …&#10;Experience: …"></textarea></label>
+      <div class="row"><button class="btn" data-run="audit">Audit and rewrite</button></div>
+    </div>
+    <div class="out" id="out-audit" hidden><div class="bar"><span class="tag">Your audit</span><button class="btn ghost small" data-copy="md-audit">Copy</button></div><div class="md" id="md-audit"></div></div>
+  </section>
+
+  <!-- IDEAS -->
+  <section class="panel" id="tab-ideas" hidden>
+    <div>
+      <div class="eyebrow">Never run dry</div>
+      <h1>Ideas that attract, build trust and create demand.</h1>
+    </div>
+    <p class="lede">Ideas come balanced 30% awareness, 40% authority and 30% demand, drawn from where content actually lives: your audience, trends and your environment.</p>
+    <div class="card">
+      <div><div class="note" style="margin-bottom:8px">Where should ideas come from?</div>
+        <div class="chips" id="srcChips">
+          <button class="chip" aria-pressed="true" data-v="My audience's questions and pain points">Audience</button>
+          <button class="chip" aria-pressed="false" data-v="Trending topics, pop culture and local gist, tied back to my brand">Trends</button>
+          <button class="chip" aria-pressed="false" data-v="Everyday environment and life observations">Environment</button>
+          <button class="chip" aria-pressed="false" data-v="My own stories, struggles and transformations">My stories</button>
+          <button class="chip" aria-pressed="false" data-v="Myths, mistakes and objections my audience holds">Myths and objections</button>
+        </div></div>
+      <label for="i-extra">Anything happening now?<small>Optional: a launch, a trend, something a client said</small><input id="i-extra"></label>
+      <div class="row"><button class="btn" data-run="ideas">Give me 10 ideas</button></div>
+    </div>
+    <div id="out-ideas" hidden>
+      <div class="card" style="gap:8px"><div class="mix"><span style="flex:3"></span><span style="flex:4"></span><span style="flex:3"></span></div>
+        <div class="legend"><span>■ Awareness 30%</span><span>■ Authority 40%</span><span>■ Demand 30%</span></div></div>
+      <div class="ideas" id="ideaList" style="margin-top:12px"></div>
+    </div>
+  </section>
+
+  <!-- CREATE -->
+  <section class="panel" id="tab-create" hidden>
+    <div>
+      <div class="eyebrow">Write it for me</div>
+      <h1>A post with a job, a hook and a clear next step.</h1>
+    </div>
+    <div class="card">
+      <label for="c-topic">What's it about?<textarea id="c-topic" rows="3" placeholder="e.g. Why your LinkedIn headline is costing you foreign clients"></textarea></label>
+      <div class="grid2">
+        <label for="c-format">Format<select id="c-format">
+          <option>Text post</option><option>Carousel (slide by slide)</option><option>Instagram caption</option><option>X thread</option><option>Short video script (60 seconds)</option><option>Newsletter</option><option>Cold DM</option></select></label>
+        <label for="c-job">The post's job<select id="c-job">
+          <option>Authority: show depth and expertise</option><option>Awareness: reach new people</option><option>Demand: make them want the offer</option><option>Proof: share results or a case study</option><option>Community: start a conversation</option></select></label>
+      </div>
+      <label for="c-platform">Platform<select id="c-platform"><option>LinkedIn</option><option>Instagram</option><option>Facebook</option><option>X (Twitter)</option><option>TikTok</option></select></label>
+      <div class="chips">
+        <button class="chip" aria-pressed="true" id="c-story">Tell it as a story</button>
+        <button class="chip" aria-pressed="false" id="c-cta">End with a strong CTA</button>
+      </div>
+      <div class="row"><button class="btn" data-run="create">Write it</button></div>
+    </div>
+    <div class="out" id="out-create" hidden>
+      <div class="bar"><span class="tag" id="createTag">Draft</span><button class="btn ghost small" data-copy="md-create">Copy</button></div>
+      <div class="md" id="md-create"></div>
+      <div class="followups" id="followups" hidden>
+        <button class="btn ghost small" data-fu="Make it sound more human and more like me: add personality, cut anything that sounds like AI, keep simple words. Return the full rewritten piece.">Make it more human</button>
+        <button class="btn ghost small" data-fu="Make it about 40% shorter and punchier, keep the hook and CTA. Return the full rewritten piece.">Shorter</button>
+        <button class="btn ghost small" data-fu="Give 5 alternative opening hooks, each a different angle: curiosity, bold claim, question, story, data.">5 new hooks</button>
+        <button class="btn ghost small" data-fu="Repurpose this into a short Instagram caption, a 4-tweet X thread and a 5-slide carousel outline.">Repurpose it</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- PLAN -->
+  <section class="panel" id="tab-plan" hidden>
+    <div>
+      <div class="eyebrow">Batch and schedule</div>
+      <h1>Your month on one page.</h1>
+    </div>
+    <p class="lede">Each week gets a value post, an authority post, an offer post and a proof post. The month ends with one conversion event. Batch it on your content day and schedule ahead.</p>
+    <div class="card">
+      <div class="grid2">
+        <label for="pl-theme">Theme or campaign this month<input id="pl-theme" placeholder="e.g. Launching my LinkedIn coaching cohort"></label>
+        <label for="pl-freq">Posts per week<select id="pl-freq"><option>4</option><option>3</option><option>5</option><option>7</option></select></label>
+      </div>
+      <div class="row"><button class="btn" data-run="plan">Build my 4-week plan</button></div>
+    </div>
+    <div class="out" id="out-plan" hidden><div class="bar"><span class="tag">4-week plan</span><button class="btn ghost small" data-copy="md-plan">Copy</button></div><div class="md" id="md-plan"></div></div>
+  </section>
+</main>
+<footer class="wrap"><span id="credits"></span><br>Open source content coach · <a href="/privacy.html">Privacy</a></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+(() => {
+const $ = (id) => document.getElementById(id);
+const FIELDS = ["name","role","audience","outcome","pains","signature","offer","proof","story","platform","tone"];
+const EXAMPLE = {
+  name:"Ada Okafor", role:"Product Designer",
+  audience:"Fintech and healthtech startups in Africa, Europe and the US",
+  outcome:"Ship apps their users actually understand and pay for",
+  pains:"They think design is decoration, worry about cost, have been burned by freelancers who disappear",
+  signature:"Good design is a revenue tool, not decoration",
+  offer:"Land 2 foreign clients for UX audits ($800 each) and grow toward a remote role",
+  proof:"Redesigned onboarding for a Lagos fintech, sign-up completion up 38%. 4 years experience, 12 apps shipped.",
+  story:"I started designing on a borrowed laptop at a cyber cafe and taught myself from YouTube",
+  platform:"LinkedIn", tone:"Warm and conversational"
+};
+let sb = null, session = null, dailyLimit = 10;
+
+function msg(text){ $("globalMsg").textContent = text || ""; $("globalMsg").hidden = !text; }
+
+/* ---------- Markdown (safe, small) ---------- */
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function inline(s){ return esc(s).replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/(^|[^*])\*([^*\n]+)\*/g,"$1<em>$2</em>"); }
+function md(src){
+  const lines = String(src).replace(/\r/g,"").split("\n"); let html = "", list = null, para = [];
+  const flushP = () => { if (para.length){ html += "<p>"+para.map(inline).join("<br>")+"</p>"; para = []; } };
+  const flushL = () => { if (list){ html += `</${list}>`; list = null; } };
+  for (const raw of lines){
+    const l = raw.trimEnd(); let m;
+    if (!l.trim()){ flushP(); flushL(); continue; }
+    if ((m = l.match(/^#{3,6}\s+(.*)/))){ flushP(); flushL(); html += `<h3>${inline(m[1])}</h3>`; continue; }
+    if ((m = l.match(/^#{1,2}\s+(.*)/))){ flushP(); flushL(); html += `<h2>${inline(m[1])}</h2>`; continue; }
+    if (/^(-{3,}|\*{3,})$/.test(l.trim())){ flushP(); flushL(); html += "<hr>"; continue; }
+    if ((m = l.match(/^\s*[-*•]\s+(.*)/))){ flushP(); if (list !== "ul"){ flushL(); html += "<ul>"; list = "ul"; } html += `<li>${inline(m[1])}</li>`; continue; }
+    if ((m = l.match(/^\s*\d+[.)]\s+(.*)/))){ flushP(); if (list !== "ol"){ flushL(); html += "<ol>"; list = "ol"; } html += `<li>${inline(m[1])}</li>`; continue; }
+    flushL(); para.push(l);
+  }
+  flushP(); flushL(); return html;
+}
+
+/* ---------- Tabs & chips ---------- */
+const tabs = [...document.querySelectorAll("nav.tabs button")];
+function showTab(name){
+  tabs.forEach(t => t.setAttribute("aria-selected", t.dataset.tab === name));
+  document.querySelectorAll("section.panel[id^='tab-']").forEach(s => s.hidden = s.id !== "tab-"+name);
+  try { localStorage.setItem("cp_tab", name); } catch {}
+  window.scrollTo({top:0});
+}
+tabs.forEach(t => t.onclick = () => showTab(t.dataset.tab));
+document.querySelectorAll("main .chip:not(#modeUp):not(#modeIn)").forEach(c => c.addEventListener("click", () => c.setAttribute("aria-pressed", c.getAttribute("aria-pressed") !== "true")));
+
+/* ---------- Brand ---------- */
+function brand(){ const b = {}; FIELDS.forEach(f => b[f] = $("f-"+f).value.trim()); return b; }
+function fillBrand(data){ FIELDS.forEach(f => { if (data[f] != null) $("f-"+f).value = data[f]; }); syncPlatform(); updateWho(); }
+function syncPlatform(){ const p = $("f-platform").value; ["p-platform","c-platform"].forEach(id => $(id).value = p); }
+function updateWho(){ const b = brand(); $("whoLine").textContent = b.name ? `${b.name} · ${b.role}` : (session?.user?.email || ""); }
+async function loadBrand(){
+  const { data, error } = await sb.from("brands").select("data").maybeSingle();
+  if (!error && data && data.data && Object.keys(data.data).length){ fillBrand(data.data); $("exampleNote").hidden = true; return true; }
+  fillBrand(EXAMPLE); $("exampleNote").hidden = false; return false;
+}
+$("saveBrand").onclick = async () => {
+  const btn = $("saveBrand"); btn.disabled = true; $("savedMsg").textContent = "Saving…";
+  const { error } = await sb.from("brands").upsert({ user_id: session.user.id, data: brand(), updated_at: new Date().toISOString() });
+  btn.disabled = false;
+  if (error){ $("savedMsg").textContent = "Couldn't save. Check your connection and try again."; return; }
+  $("exampleNote").hidden = true; $("savedMsg").textContent = "Saved to your account"; syncPlatform(); updateWho();
+  setTimeout(() => $("savedMsg").textContent = "", 2500);
+};
+FIELDS.forEach(f => $("f-"+f).addEventListener("input", updateWho));
+
+/* ---------- Calling the server ---------- */
+function setCredits(n){ if (typeof n === "number") $("credits").textContent = `${n} of ${dailyLimit} free generations left today`; }
+async function api(task, input){
+  const { data } = await sb.auth.getSession();
+  if (!data.session) { showAuth(); throw { message: "Please sign in again." }; }
+  let r;
+  try {
+    r = await fetch("/api/generate", { method:"POST", headers:{ "Content-Type":"application/json", Authorization:"Bearer "+data.session.access_token }, body: JSON.stringify({ task, input, brand: brand() }) });
+  } catch { throw { message: "You seem to be offline. Check your connection and try again." }; }
+  let j = {}; try { j = await r.json(); } catch {}
+  if (typeof j.remaining === "number") setCredits(j.remaining);
+  if (!r.ok) throw { message: j.message || "Something went wrong. Try again." };
+  return j;
+}
+async function run(task, btn, outWrap, outEl, input, onDone){
+  btn.disabled = true; const label = btn.textContent; btn.textContent = "Writing…";
+  outWrap.hidden = false; outEl.innerHTML = '<p class="thinking">Writing… usually 5 to 20 seconds.</p>';
+  try { const j = await api(task, input); onDone(j); }
+  catch (e) { outEl.innerHTML = `<p class="note">${esc(e.message)}</p>`; }
+  finally { btn.disabled = false; btn.textContent = label; }
+}
+
+/* ---------- Tasks ---------- */
+let lastDraft = "";
+const RUN = {
+  audit(btn){
+    run("audit", btn, $("out-audit"), $("md-audit"),
+      { platform: $("p-platform").value, goal: $("p-goal").value, profileText: $("p-text").value },
+      j => $("md-audit").innerHTML = md(j.text));
+  },
+  ideas(btn){
+    const sources = [...document.querySelectorAll("#srcChips .chip[aria-pressed='true']")].map(c => c.dataset.v);
+    run("ideas", btn, $("out-ideas"), $("ideaList"),
+      { platform: brand().platform, sources, extra: $("i-extra").value },
+      j => renderIdeas(j.ideas || []));
+  },
+  create(btn){
+    const format = $("c-format").value, platform = $("c-platform").value;
+    $("createTag").textContent = `${format} · ${platform}`; $("followups").hidden = true;
+    run("create", btn, $("out-create"), $("md-create"),
+      { topic: $("c-topic").value, format, job: $("c-job").value, platform,
+        story: $("c-story").getAttribute("aria-pressed") === "true", cta: $("c-cta").getAttribute("aria-pressed") === "true" },
+      j => { lastDraft = j.text; $("md-create").innerHTML = md(j.text); $("followups").hidden = false; });
+  },
+  plan(btn){
+    run("plan", btn, $("out-plan"), $("md-plan"),
+      { platform: brand().platform, theme: $("pl-theme").value, perWeek: $("pl-freq").value },
+      j => $("md-plan").innerHTML = md(j.text));
+  }
+};
+document.querySelectorAll("[data-run]").forEach(b => b.onclick = () => RUN[b.dataset.run](b));
+document.querySelectorAll("[data-fu]").forEach(b => b.onclick = () => {
+  if (!lastDraft) return;
+  run("followup", b, $("out-create"), $("md-create"), { draft: lastDraft, instruction: b.dataset.fu },
+    j => { lastDraft = j.text; $("md-create").innerHTML = md(j.text); $("followups").hidden = false; });
+});
+function renderIdeas(ideas){
+  const list = $("ideaList"); list.innerHTML = "";
+  if (!ideas.length){ list.innerHTML = '<p class="note">No ideas came back. Tap the button again.</p>'; return; }
+  ideas.forEach(i => {
+    const stage = String(i.stage||"").toLowerCase();
+    const d = document.createElement("div"); d.className = "idea";
+    d.innerHTML = `<div class="pills"><span class="pill ${esc(stage)}">${esc(i.stage||"")}</span><span class="pill">${esc(i.type||"")}</span><span class="pill">${esc(i.format||"")}</span></div>
+      <h3>${esc(i.title||"")}</h3><p class="hook">“${esc(i.hook||"")}”</p><p class="note" style="margin:0">${esc(i.why||"")}</p>
+      <div><button class="btn small">Write this</button></div>`;
+    d.querySelector("button").onclick = () => {
+      $("c-topic").value = `${i.title}\nOpening hook: ${i.hook}`;
+      const map = {authority:0, awareness:1, demand:2};
+      if (stage in map) $("c-job").selectedIndex = map[stage];
+      showTab("create");
+    };
+    list.append(d);
+  });
+}
+
+/* ---------- Copy ---------- */
+document.querySelectorAll("[data-copy]").forEach(b => b.onclick = async () => {
+  const el = $(b.dataset.copy);
+  try { await navigator.clipboard.writeText(el.innerText); b.textContent = "Copied"; }
+  catch { const r = document.createRange(); r.selectNodeContents(el); const s = getSelection(); s.removeAllRanges(); s.addRange(r); b.textContent = "Selected"; }
+  setTimeout(() => b.textContent = "Copy", 1800);
+});
+
+/* ---------- Auth ---------- */
+let mode = "up";
+function setMode(m){
+  mode = m;
+  $("modeUp").setAttribute("aria-pressed", m === "up"); $("modeIn").setAttribute("aria-pressed", m === "in");
+  $("authBtn").textContent = m === "up" ? "Create my free account" : "Sign in";
+  $("a-pass").autocomplete = m === "up" ? "new-password" : "current-password";
+  $("authMsg").textContent = "";
+}
+$("modeUp").onclick = () => setMode("up"); $("modeIn").onclick = () => setMode("in");
+$("authForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const email = $("a-email").value.trim(), password = $("a-pass").value;
+  if (!email || password.length < 8){ $("authMsg").textContent = "Enter your email and a password of at least 8 characters."; return; }
+  $("authBtn").disabled = true; $("authMsg").textContent = mode === "up" ? "Creating your account…" : "Signing in…";
+  const res = mode === "up" ? await sb.auth.signUp({ email, password }) : await sb.auth.signInWithPassword({ email, password });
+  $("authBtn").disabled = false;
+  if (res.error){
+    const m = res.error.message || "";
+    $("authMsg").textContent = /registered|exists/i.test(m) ? "That email already has an account. Tap Sign in instead."
+      : /invalid login/i.test(m) ? "Email or password is wrong. Try again."
+      : /confirm/i.test(m) ? "Check your email and tap the confirmation link, then sign in."
+      : m;
+    return;
+  }
+  if (mode === "up" && !res.data.session){ $("authMsg").textContent = "Check your email and tap the confirmation link, then sign in."; setMode("in"); }
+};
+$("signOut").onclick = async () => { await sb.auth.signOut(); };
+
+function showAuth(){
+  $("authPanel").hidden = false; $("tabsNav").hidden = true; $("signOut").hidden = true;
+  document.querySelectorAll("section.panel[id^='tab-']").forEach(s => s.hidden = true);
+  $("whoLine").textContent = ""; $("credits").textContent = "";
+}
+async function showApp(){
+  $("authPanel").hidden = true; $("tabsNav").hidden = false; $("signOut").hidden = false;
+  const hasBrand = await loadBrand();
+  let start = "brand"; try { start = localStorage.getItem("cp_tab") || "brand"; } catch {}
+  showTab(hasBrand && $("tab-"+start) ? start : "brand");
+  const { data } = await sb.from("usage").select("count").eq("day", new Date().toISOString().slice(0,10)).maybeSingle();
+  setCredits(dailyLimit - (data?.count || 0));
+}
+
+/* ---------- Boot ---------- */
+(async () => {
+  let cfg;
+  try { cfg = await (await fetch("/api/config")).json(); } catch {}
+  if (!cfg || !cfg.supabaseUrl || !window.supabase){ msg("ContentPod isn't fully set up yet. The owner needs to add the Supabase settings."); return; }
+  dailyLimit = cfg.dailyLimit || 10;
+  sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
+  const { data } = await sb.auth.getSession();
+  session = data.session;
+  session ? showApp() : showAuth();
+  sb.auth.onAuthStateChange((evt, s) => {
+    const was = !!session; session = s;
+    if (s && !was) showApp();
+    if (!s && was) showAuth();
+  });
+})();
+})();
+</script>
+</body>
+</html>
